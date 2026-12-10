@@ -1,102 +1,171 @@
+<div align="center">
+
 # Holy Grail POS
 
-Aplikasi **kasir (Point of Sale) dan manajemen restoran** berbahasa Indonesia, dibangun dengan Streamlit, SQLAlchemy, dan SQLite/PostgreSQL. Proyek portofolio mahasiswa Sistem Informasi yang menunjukkan perancangan basis data relasional, logika transaksi yang aman, dan antarmuka yang dirancang untuk dipakai di tablet kasir.
+**Aplikasi kasir dan manajemen restoran: transaksi yang aman, stok yang akurat, laporan yang langsung terbaca.**
 
-> Data demo bersifat **fiktif** (dibangkitkan oleh `scripts/seed_demo.py`). Daftar menu (70 item) berasal dari prototipe awal proyek ini.
+[![CI](https://github.com/Rangggase/Holy-Grail/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Rangggase/Holy-Grail/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12%20%7C%203.13-3776AB?logo=python&logoColor=white)
+![Streamlit](https://img.shields.io/badge/Streamlit-UI-FF4B4B?logo=streamlit&logoColor=white)
+![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-2.x-D71F00)
+![Database](https://img.shields.io/badge/Database-SQLite%20%7C%20PostgreSQL-0F5C4D)
+![Tests](https://img.shields.io/badge/tests-120%20passed-0F5C4D)
 
-## Masalah & solusi
+[Tampilan](#tampilan) · [Fitur](#fitur) · [Sorotan teknis](#sorotan-teknis) · [Mulai cepat](#mulai-cepat) · [Database & DBeaver](#membuka-database-di-dbeaver) · [Arsitektur](docs/ARCHITECTURE.md)
 
-| Masalah di restoran kecil | Solusi di aplikasi ini |
+<img src="docs/screenshots/pos-terminal.png" alt="Layar POS Terminal: daftar menu di kiri dan panel pesanan di kanan" width="100%">
+
+</div>
+
+> **In English:** a restaurant point-of-sale and back-office app with atomic checkout, stock control, role-based access, an analytics dashboard and a relational schema (SQLite or PostgreSQL). Built with Streamlit and SQLAlchemy as an Information Systems portfolio project. The interface is in Indonesian.
+
+## Tentang proyek
+
+Restoran kecil sering mencatat pesanan secara manual: total dan kembalian salah hitung, stok tidak terpantau, dan pemilik tidak tahu menu apa yang paling laku. Holy Grail POS menyelesaikan tiga hal itu dalam satu aplikasi, dengan dua peran: **kasir** untuk melayani pesanan dan **admin** untuk mengelola toko.
+
+| Masalah | Solusi |
 |---|---|
-| Kasir mencatat manual, total & kembalian sering salah | Total dihitung di server dari harga di database; kembalian otomatis; nota langsung tampil |
-| Stok menu tidak terpantau, pesanan melebihi stok | Stok berkurang atomik saat bayar (`UPDATE … WHERE stock >= qty`); pembayaran ditolak bila stok kurang; peringatan stok menipis |
+| Total dan kembalian salah hitung | Dihitung di server dari harga di database; nota langsung tampil |
+| Pesanan melebihi stok | Stok dikurangi secara atomik saat bayar; pembayaran ditolak bila stok kurang |
 | Harga berubah, laporan lama ikut berubah | Harga disalin (*snapshot*) ke setiap baris transaksi |
-| Tidak tahu jam sibuk, menu terlaris, dan pelanggan terbaik | Dasbor admin: omzet harian, jam sibuk, menu terlaris, segmentasi pelanggan, ekspor CSV |
-| Kasir bingung merekomendasikan menu | Saran menu berbasis aturan (cuaca, rombongan) dan riwayat penjualan, lengkap dengan alasannya |
+| Tidak tahu jam sibuk dan menu terlaris | Dasbor analitik, segmentasi pelanggan, ekspor CSV |
+
+## Tampilan
+
+### Dasbor Analitik
+<img src="docs/screenshots/dashboard.png" alt="Dasbor analitik: empat kartu KPI, tren omzet, produk terlaris, jam sibuk, stok menipis, dan metode pembayaran" width="100%">
+
+<table>
+<tr>
+<td width="50%"><b>Menu &amp; Stok</b><br><img src="docs/screenshots/menu-stok.png" alt="Halaman pengelolaan menu dan stok"></td>
+<td width="50%"><b>Riwayat Transaksi</b><br><img src="docs/screenshots/riwayat.png" alt="Halaman riwayat transaksi dengan filter dan ekspor CSV"></td>
+</tr>
+<tr>
+<td width="50%"><b>Nota setelah pembayaran</b><br><img src="docs/screenshots/nota.png" alt="Nota pembayaran di panel kanan kasir"></td>
+<td width="50%"><b>Tampilan tablet kasir</b><br><img src="docs/screenshots/tablet-kasir.png" alt="Layar kasir pada ukuran tablet"></td>
+</tr>
+<tr>
+<td width="50%"><b>Masuk</b><br><img src="docs/screenshots/login.png" alt="Halaman masuk staf"></td>
+<td width="50%"></td>
+</tr>
+</table>
+
+<sub>Semua gambar memakai data demo fiktif yang dibangkitkan oleh <code>scripts/seed_demo.py</code>.</sub>
 
 ## Fitur
 
-**Antarmuka (app shell ala SaaS/POS komersial)** — sidebar terstruktur (brand, grup *Operasional* dan *Administrasi*, item aktif dengan indikator vertikal, footer profil + status database + Keluar), bilah konteks atas (judul halaman, tanggal, shift, omzet hari ini, stok menipis), chrome bawaan Streamlit disembunyikan, permukaan datar dengan garis 1px, radius 8–12px, angka tabular, satu aksen korporat (hijau pandan).
+**POS Terminal (kasir)**
+- Kartu produk dengan harga dan sisa stok, pencarian, dan filter kategori
+- Panel pesanan yang selalu terlihat, dengan tombol −/+ yang nyaman disentuh
+- Pembayaran Tunai, QRIS, atau Debit/Kredit; tombol uang cepat dan kembalian otomatis
+- Saran menu berdasarkan cuaca, jumlah rombongan, dan riwayat penjualan, lengkap dengan alasannya
+- Nota di layar dan dapat diunduh
 
-**POS Terminal (kasir)** — split-screen 65/35: kiri konteks pesanan, saran menu, pencarian + *pill-tabs* kategori, grid kartu produk padat (stok dengan lencana warna); kanan panel pesanan *sticky* dengan kontrol −/+ ≥44px, metode bayar *segmented control* (Tunai/QRIS/Debit-Kredit), tombol uang cepat, nota + unduh `.txt`. Klik ganda tidak membuat transaksi ganda.
+**Dasbor admin**
+- Omzet, jumlah transaksi, rata-rata keranjang, dan menu terlaris per periode
+- Tren penjualan, jam sibuk, metode pembayaran, dan peringatan stok menipis
+- Segmentasi pelanggan dari total belanja
+- Pengelolaan menu, harga, dan stok dengan riwayat mutasi
+- Riwayat transaksi dengan filter dan ekspor CSV
 
-**Admin** — *Dasbor Analitik* (bento grid: 4 KPI, tren omzet, produk terlaris, jam sibuk, stok menipis, metode pembayaran, segmentasi pelanggan; satu hue hijau, tanpa warna pelangi), *Menu & Stok* (daftar, penyesuaian stok bermutasi, ubah/tambah menu), *Riwayat Transaksi* (filter, ekspor CSV aman dari *formula injection*). Halaman admin tidak muncul dan tidak bisa dibuka oleh peran kasir.
+## Sorotan teknis
 
-**Keamanan** — password di-hash `scrypt` (tanpa password di kode), login berperan (admin/kasir), pembatas percobaan login per sesi, validasi input ketat, query terparameter, HTML di-*escape*, pesan error ramah tanpa detail teknis, rahasia hanya dari `.env`.
+| Topik | Penerapan |
+|---|---|
+| **Integritas data** | 6 tabel relasional dengan `PRIMARY KEY`, `FOREIGN KEY`, `UNIQUE`, dan `CHECK` di level database |
+| **Konkurensi** | `UPDATE … WHERE stock >= qty` dalam satu transaksi. Diuji dengan 6 pembayaran bersamaan pada stok 3: tepat 3 berhasil |
+| **Idempotensi** | Kunci unik per keranjang, sehingga klik ganda tidak membuat transaksi ganda |
+| **Keamanan** | Password di-hash `scrypt`, akses berbasis peran, validasi input, query terparameter, HTML di-*escape*, CSV aman dari *formula injection* |
+| **Arsitektur berlapis** | `ui → services → database`; logika bisnis tidak bergantung pada Streamlit sehingga mudah diuji |
+| **Aksesibilitas** | Kontras warna WCAG AA diuji otomatis, angka tabular, target sentuh 44px |
 
-> Catatan jujur: ini aplikasi demo untuk jaringan lokal. Pembatas login bersifat per sesi browser (bukan per IP), belum ada HTTPS/2FA/audit log akun, dan SQLite hanya cocok untuk satu toko. Lihat [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) bagian *Batasan*.
+```mermaid
+flowchart LR
+    B[Browser / tablet] --> A[app.py<br/>router & peran]
+    A --> UI[ui/<br/>kasir · admin]
+    UI --> S[services/<br/>checkout · menu · reports · auth]
+    S --> D[(SQLite / PostgreSQL)]
+```
+
+Diagram alur transaksi dan ERD lengkap ada di **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
 
 ## Mulai cepat
 
-Prasyarat: Python 3.11 atau lebih baru. Diuji lokal pada Python 3.13.9 dengan streamlit 1.67, SQLAlchemy 2.1, pandas 3.1, plotly 7.1. Workflow CI untuk Python 3.11–3.13 sudah disiapkan di `.github/workflows/ci.yml` tetapi belum pernah dijalankan.
+Prasyarat: Python 3.11 atau lebih baru.
 
 ```bash
+git clone https://github.com/Rangggase/Holy-Grail.git
+cd Holy-Grail
 python -m venv .venv
 .venv/Scripts/activate            # Windows. Linux/macOS: source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env              # lalu isi ADMIN_PASSWORD dan KASIR_PASSWORD (min. 8 karakter, huruf+angka)
-python -m scripts.init_db --demo  # buat skema, 70 menu, 2 akun, ±6.000 transaksi fiktif
+cp .env.example .env              # isi ADMIN_PASSWORD dan KASIR_PASSWORD (min. 8 karakter, huruf + angka)
+python -m scripts.init_db --demo  # skema, 70 menu, 2 akun, ±6.000 transaksi fiktif
 streamlit run app.py
 ```
 
-Buka <http://localhost:8501> dan masuk dengan akun dari `.env` (username `admin` atau `kasir`). Jika `ADMIN_PASSWORD`/`KASIR_PASSWORD` dikosongkan, `init_db` membuat password acak dan mencetaknya **sekali** (di GitHub Codespaces, lihat log pembuatan container).
-
-Opsi `init_db`: `--demo` (data demo), `--reset` (hapus semua tabel lalu buat ulang).
+Buka <http://localhost:8501>, lalu masuk dengan username `admin` atau `kasir` dan password dari `.env`. Bila password dikosongkan, `init_db` membuat password acak dan menampilkannya satu kali. Tambahkan `--reset` untuk membuat ulang database dari awal.
 
 ## Membuka database di DBeaver
 
-Database default adalah **SQLite satu file**: `data/holygrail.db` (dibuat oleh `init_db`, tidak di-commit).
+Database default adalah satu file SQLite: `data/holygrail.db`, dibuat oleh `init_db`.
 
-1. Jalankan `python -m scripts.init_db --demo` agar file database ada.
-2. DBeaver → **Database → New Database Connection** → pilih **SQLite** → *Next*.
-3. Isi **Path** dengan lokasi file, misalnya `D:\new another projectc\Holy-Grail\data\holygrail.db` (atau klik *Open…* lalu pilih file).
-4. Username/password **dikosongkan** (SQLite tidak memakainya). Jika diminta mengunduh *driver* SQLite, klik **Download**.
-5. **Test Connection** → **Finish**. Buka *Tables* untuk melihat 6 tabel, dan **ER Diagram** (klik kanan database → *View Diagram*) untuk melihat relasi.
+1. DBeaver → **Database → New Database Connection** → **SQLite** → *Next*
+2. Pada **Path**, pilih file `data/holygrail.db` di folder proyek (username dan password dikosongkan)
+3. **Test Connection** → **Finish**
+4. Klik kanan database → **View Diagram** untuk melihat relasi antar tabel
 
-Parameter ringkas:
+Skema SQL lengkap: [docs/schema.sql](docs/schema.sql).
 
-| Parameter | Nilai |
-|---|---|
-| Driver | SQLite |
-| Path | `<folder proyek>/data/holygrail.db` |
-| User / Password | kosong |
-| Foreign key | aktif di aplikasi; di DBeaver aktifkan lewat `PRAGMA foreign_keys = ON;` bila Anda mengedit data manual |
+<details>
+<summary><b>Memakai PostgreSQL</b></summary>
 
-Tutup aplikasi (atau hindari menulis bersamaan) saat mengedit data langsung di DBeaver. Skema lengkap: [docs/schema.sql](docs/schema.sql).
+Isi `DATABASE_URL=postgresql+psycopg2://user:password@host:5432/holygrail` di `.env`, jalankan `pip install psycopg2-binary`, lalu `python -m scripts.init_db --demo`. Di DBeaver pilih driver **PostgreSQL** dengan host, port, dan database yang sama.
 
-**Memakai PostgreSQL:** isi `DATABASE_URL=postgresql+psycopg2://user:password@host:5432/holygrail` di `.env`, jalankan `pip install psycopg2-binary`, lalu `python -m scripts.init_db --demo`. Di DBeaver pilih driver **PostgreSQL** dengan host/port/database yang sama.
+</details>
 
-## Hasil pengujian (dijalankan pada 16 Nov 2026, Python 3.13.9, Windows)
+## Pengujian
 
-`pytest --cov=holygrail --cov=scripts` → **120 tes lulus, 0 gagal**, cakupan baris **92%**.
+```bash
+pip install -r requirements-dev.txt
+pytest --cov=holygrail --cov=scripts
+```
+
+**120 tes lulus**, cakupan baris **92%**. [GitHub Actions](https://github.com/Rangggase/Holy-Grail/actions) menjalankannya pada Python 3.11, 3.12, dan 3.13.
 
 | Jenis | Jumlah | Yang diverifikasi |
 |---|---|---|
-| Unit | 80 | validasi & sanitasi input, hash/verifikasi password, pembatas login, aturan rekomendasi, **kontras WCAG AA** (teks ≥4,5:1 dan komponen non-teks ≥3:1 untuk semua token), CSS menyembunyikan chrome Streamlit dan bebas gradasi dekoratif, routing & guard halaman per peran, format tanggal/rupiah Indonesia, escape HTML |
-| Integrasi | 31 | checkout (total, kembalian, stok, rollback, idempotensi, 6 checkout bersamaan pada stok 3), constraint database (PK/FK/UNIQUE/CHECK), autentikasi, stok, laporan (KPI, segmen, ringkasan hari ini, produk terlaris, bauran pembayaran), ekspor CSV aman, `init_db` idempoten |
-| E2E | 9 | `app.py` dijalankan lewat Streamlit AppTest: login gagal & kunci, alur penjualan kasir sampai nota, batas stok, sidebar kasir tanpa menu admin + paksa halaman admin ditolak, navigasi sidebar admin (4 halaman), bilah konteks, penyesuaian stok, logout |
-
-Keterbatasan pengujian: E2E memakai `streamlit.testing` (tanpa browser sungguhan). Tampilan visual diperiksa manual di browser pada lebar 1100px dan 768px (tablet); tampilan ≥1280px hanya diperiksa lewat pengukuran DOM, dan tidak ada tes regresi visual otomatis. Kolom pencarian menu memperbarui hasil setelah Enter (batasan `st.text_input`).
+| Unit | 80 | Validasi input, hash password, pembatas login, aturan rekomendasi, kontras WCAG AA, routing per peran |
+| Integrasi | 31 | Checkout atomik dan konkurensi, constraint database, autentikasi, stok, laporan, ekspor CSV |
+| End-to-end | 9 | Aplikasi dijalankan lewat Streamlit AppTest: login, alur penjualan sampai nota, pembatasan akses admin |
 
 ## Struktur folder
 
 ```
-app.py                  entry point Streamlit
+app.py              entry point Streamlit
 holygrail/
-  config.py db.py security.py validation.py errors.py
-  services/             logika bisnis murni (auth, menu, customers, checkout, reports, recommender)
-  ui/                   theme (design system), components, shell (sidebar + top bar), login, kasir, admin
-scripts/                init_db.py, seed_demo.py
-data/seed/menu.csv      seed menu
-docs/                   ARCHITECTURE.md, schema.sql
-tests/                  unit/ integration/ e2e/
-legacy/                 arsip prototipe lama (tidak dipakai)
+  services/         logika bisnis (auth, menu, customers, checkout, reports, recommender)
+  ui/               design system, app shell, layar kasir dan admin
+  db.py             skema database
+scripts/            inisialisasi database & data demo
+tests/              unit, integrasi, end-to-end
+docs/               arsitektur, skema SQL, screenshot
+legacy/             arsip prototipe awal (tidak dipakai)
 ```
 
-## Tentang perubahan besar (v2)
+## Batasan & rencana
 
-Prototipe awal (Streamlit + PostgreSQL + model TensorFlow/pickle, password admin tertanam di kode) dirombak total: skema relasional dengan constraint, layanan bisnis yang diuji, autentikasi berperan, dan UI baru. Model TensorFlow/pickle lama **tidak lagi dipakai** (berat, dan file pickle tidak aman dimuat); diganti rekomendasi berbasis aturan yang transparan. Arsip ada di `legacy/`, tag `backup/pre-revamp` menyimpan kondisi awal.
+Ini proyek portofolio untuk dijalankan di jaringan lokal, belum untuk produksi:
 
-## Lisensi
+- Pembatas login berlaku per sesi browser, belum per alamat IP
+- Belum ada HTTPS bawaan, 2FA, pengelolaan akun staf lewat antarmuka, atau retur/pembatalan transaksi
+- SQLite cocok untuk satu toko; untuk banyak cabang gunakan PostgreSQL
+- Saran menu berbasis aturan dan riwayat, bukan model *machine learning*
 
-Belum ada berkas lisensi; semua hak dipegang pemilik repositori sampai lisensi ditambahkan.
+## Perjalanan proyek
+
+Versi awal adalah prototipe Streamlit dengan model TensorFlow dan password yang tertulis di kode. Versi 2 dirombak total: skema relasional baru, lapisan layanan yang teruji, autentikasi berperan, dan antarmuka yang didesain ulang. Kode lama disimpan di [`legacy/`](legacy/) sebagai perbandingan.
+
+## Pembuat
+
+Dibuat oleh [**@Rangggase**](https://github.com/Rangggase), mahasiswa Sistem Informasi.
