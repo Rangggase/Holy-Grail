@@ -159,9 +159,9 @@ section[data-testid="stSidebar"] {{ width:var(--sidebar-w) !important; min-width
 .side-brand b {{ font-family:var(--font-display); font-size:1.1rem; display:block; line-height:1.1; }}
 .side-brand span {{ font-size:.74rem; color:var(--muted); }}
 .stApp p.side-group {{ font-size:.72rem; font-weight:700; color:var(--muted); padding:0 8px; margin:0; line-height:16px; letter-spacing:.02em; }}
-/* Streamlit memberi pembungkus markdown tinggi 0 untuk HTML tanpa blok; paksa tinggi sebenarnya agar label tidak tertimpa */
-[data-testid="stElementContainer"]:has(.side-group), [data-testid="stMarkdown"]:has(.side-group), [data-testid="stMarkdown"]:has(.side-group) > div {{
-  height:auto !important; min-height:16px !important; }}
+/* Streamlit memberi margin bawah -1rem pada pembungkus markdown (untuk menetralkan margin <p>). Pada blok HTML
+   kita sendiri itu membuat elemen berikutnya menimpa label sidebar dan kartu KPI, jadi dinolkan. */
+[data-testid="stMarkdownContainer"]:has(.side-group), [data-testid="stMarkdownContainer"]:has(.kpi) {{ margin-bottom:0 !important; }}
 [data-testid="stElementContainer"]:has(.side-group) {{ margin-top:12px; }}
 [class*="st-key-nav_item"] button {{ width:100%; justify-content:flex-start !important; background:transparent !important; border:1px solid transparent !important;
   color:var(--muted) !important; font-weight:600; padding:0 12px; position:relative; }}
@@ -250,6 +250,9 @@ section[data-testid="stSidebar"] {{ width:var(--sidebar-w) !important; min-width
   .block-container {{ padding:1rem 1rem 4rem; }}
   [class*="st-key-grid"] [data-testid="stHorizontalBlock"] {{ flex-wrap:wrap !important; row-gap:.75rem; }}
   [class*="st-key-grid"] [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {{ flex:0 0 calc(50% - .5rem) !important; min-width:calc(50% - .5rem) !important; }}
+  /* Nama pelanggan satu baris penuh; cuaca & rombongan berbagi baris kedua agar pilihannya tidak terpotong */
+  .st-key-grid_ctx [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:first-child {{ flex-basis:100% !important; min-width:100% !important; }}
+  .st-key-grid_ctx [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:not(:first-child) {{ flex:1 1 190px !important; min-width:190px !important; }}
 }}
 @media (max-width: 900px) {{
   [data-testid="stHorizontalBlock"]:has(.st-key-nota) {{ flex-wrap:wrap !important; }}
